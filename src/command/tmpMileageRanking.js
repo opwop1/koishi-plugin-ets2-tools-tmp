@@ -7,6 +7,7 @@ const tmpIdPicker = require('../util/tmpIdPicker');
 const messageRender = require('../util/messageRender');
 const imageSizeUtil = require('../util/imageSize');
 const qqOfficial = require('../util/qqOfficial');
+const netConfig = require('../util/netConfig');
 module.exports = async (ctx, cfg, session, rankingType, target) => {
     // 仅在图片模式下才需要 puppeteer；文本模式不拦截
     const wantImage = messageRender.wantImage(messageRender.readType(cfg, 'tmpMileageRanking.type'));
@@ -70,9 +71,9 @@ module.exports = async (ctx, cfg, session, rankingType, target) => {
             try {
                 page = await ctx.puppeteer.page();
                 await page.setViewport({ width: 1000, height: 1000, deviceScaleFactor: 2 });
-                await page.goto(`file:///${resolve(__dirname, '../resource/mileage-leaderboard.html')}`, { waitUntil: 'domcontentloaded', timeout: 20000 });
+                await page.goto(`file:///${resolve(__dirname, '../resource/mileage-leaderboard.html')}`, { waitUntil: 'domcontentloaded', timeout: netConfig.renderTimeout() });
                 await page.evaluate(`setData(${JSON.stringify(data)})`);
-                await page.waitForNetworkIdle({ timeout: 15000 }).catch(() => { });
+                await page.waitForNetworkIdle({ timeout: netConfig.renderTimeout() }).catch(() => { });
                 await common.sleep(500);
                 const element = await page.$("#container");
                 if (!element) return null;

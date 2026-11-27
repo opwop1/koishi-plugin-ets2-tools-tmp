@@ -6,6 +6,7 @@ const { resolve } = require("path");
 const common = require("../../util/common");
 const imageSizeUtil = require('../../util/imageSize');
 const tileMapInfo = require('../../util/tileMapInfo');
+const netConfig = require('../../util/netConfig');
 
 // 各地图的瓦片 URL（插件据此推导 TileMapInfo.json 并实时计算坐标参数）
 const TILE_URLS = {
@@ -154,12 +155,12 @@ module.exports = async (ctx, cfg, serverName) => {
             try {
                 page = await ctx.puppeteer.page();
                 await page.setViewport({ width: 1000, height: 1000, deviceScaleFactor: 2 });
-                await page.goto(`file:///${resolve(__dirname, '../../resource/traffic.html')}`, { waitUntil: 'domcontentloaded', timeout: 20000 });
+                await page.goto(`file:///${resolve(__dirname, '../../resource/traffic.html')}`, { waitUntil: 'domcontentloaded', timeout: netConfig.renderTimeout() });
                 // 从服务器实时拉取瓦片参数（TileMapInfo.json），避免每次更新地图都要改代码
                 await tileMapInfo.attachTo(ctx, data, TILE_URLS);
                 await page.evaluate(`setData(${JSON.stringify(data)})`);
                 await common.sleep(100);
-                await page.waitForNetworkIdle({ timeout: 15000 }).catch(() => { });
+                await page.waitForNetworkIdle({ timeout: netConfig.renderTimeout() }).catch(() => { });
                 return await imageSizeUtil.screenshotWithSize(page, segment, 'traffic.html');
             }
             catch (error) {
@@ -191,12 +192,12 @@ module.exports = async (ctx, cfg, serverName) => {
             try {
                 page = await ctx.puppeteer.page();
                 await page.setViewport({ width: 1200, height: 1200 });
-                await page.goto(`file:///${resolve(__dirname, '../../resource/traffic.html')}`, { waitUntil: 'domcontentloaded', timeout: 20000 });
+                await page.goto(`file:///${resolve(__dirname, '../../resource/traffic.html')}`, { waitUntil: 'domcontentloaded', timeout: netConfig.renderTimeout() });
                 // 从服务器实时拉取瓦片参数（TileMapInfo.json），避免每次更新地图都要改代码
                 await tileMapInfo.attachTo(ctx, data, TILE_URLS);
                 await page.evaluate(`setData(${JSON.stringify(data)})`);
                 await common.sleep(100);
-                await page.waitForNetworkIdle({ timeout: 15000 }).catch(() => { });
+                await page.waitForNetworkIdle({ timeout: netConfig.renderTimeout() }).catch(() => { });
                 return await imageSizeUtil.screenshotWithSize(page, segment, 'traffic.html');
             }
             catch (error) {

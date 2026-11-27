@@ -5,6 +5,7 @@ exports.VersionCheckService = void 0;
 const koishi_1 = require("koishi");
 const path_1 = require("path");
 const common_1 = require("../util/common");
+const netConfig = require('../util/netConfig');
 
 // TMP 官方文件清单（含每个文件的 MD5），用于比对版本更新前后哪些文件被替换
 const FILES_API = "https://update.ets2mp.com/files.json";
@@ -107,7 +108,7 @@ class VersionCheckService {
             this.logger.api(`请求TMP版本API: ${apiUrl}`);
 
             const startTime = Date.now();
-            const response = await this.ctx.http.get(apiUrl, { timeout: 10000 });
+            const response = await this.ctx.http.get(apiUrl, { timeout: netConfig.apiTimeout() });
             const duration = Date.now() - startTime;
             this.logger.api(`TMP版本API响应耗时: ${duration}ms`);
 
@@ -157,7 +158,7 @@ class VersionCheckService {
      */
     async fetchFileManifest() {
         try {
-            const response = await this.ctx.http.get(FILES_API, { timeout: 15000 });
+            const response = await this.ctx.http.get(FILES_API, { timeout: netConfig.apiTimeout() });
             const files = response && Array.isArray(response.Files) ? response.Files : null;
             if (!files) {
                 this.logger.warn("文件清单格式不正确，跳过文件变化比对");
@@ -419,10 +420,10 @@ class VersionCheckService {
 
             page = await this.ctx.puppeteer.page();
             await page.setViewport({ width: 560, height: 900, deviceScaleFactor: 2 });
-            await page.goto(`file:///${htmlPath}`, { waitUntil: 'domcontentloaded', timeout: 20000 });
+            await page.goto(`file:///${htmlPath}`, { waitUntil: 'domcontentloaded', timeout: netConfig.renderTimeout() });
             await page.evaluate(`setData(${JSON.stringify(data)})`);
             await common_1.sleep(100);
-            await page.waitForNetworkIdle({ timeout: 15000 }).catch(() => { });
+            await page.waitForNetworkIdle({ timeout: netConfig.renderTimeout() }).catch(() => { });
 
             const element = await page.$("#container");
             if (!element) {

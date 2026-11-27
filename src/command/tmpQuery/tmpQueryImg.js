@@ -13,6 +13,7 @@ const { resolve } = require("path");
 const common = require("../../util/common");
 const imageSizeUtil = require('../../util/imageSize');
 const tileMapInfo = require('../../util/tileMapInfo');
+const netConfig = require('../../util/netConfig');
 
 // 各地图的瓦片 URL（插件据此推导 TileMapInfo.json 并实时计算坐标参数）
 const TILE_URLS = {
@@ -173,7 +174,7 @@ module.exports = async (ctx, cfg, session, tmpId) => {
                     ctx.logger.info(`[TMP_BOT] tmpQueryImg：开始查询TmpID ${tmpId} 的V1.0实时遥测`);
                     ctx.logger.info(`[TMP_BOT] 请求V1.0遥测接口: ${telemetryUrl.replace(platformToken, "***")}`);
                 }
-                const telemetryResponse = await ctx.http.get(telemetryUrl, { timeout: 10000 });
+                const telemetryResponse = await ctx.http.get(telemetryUrl, { timeout: netConfig.apiTimeout() });
                 const playerList = telemetryResponse?.data?.players;
                 if (logOutput) {
                     ctx.logger.info(`[TMP_BOT] V1.0遥测响应: code=${telemetryResponse?.code}, online=${telemetryResponse?.data?.online}, players=${Array.isArray(playerList) ? playerList.length : 0}`);
@@ -320,11 +321,11 @@ module.exports = async (ctx, cfg, session, tmpId) => {
         await page.setViewport({ width: 520, height: 1000, deviceScaleFactor: RENDER_SCALE });
         await page.goto(`file:///${resolve(__dirname, '../../resource/query.html')}`, {
             waitUntil: 'domcontentloaded',
-            timeout: 20000,
+            timeout: netConfig.renderTimeout(),
         });
         await page.evaluate(`init(${JSON.stringify(data)})`);
         await common.sleep(100);
-        await page.waitForNetworkIdle({ timeout: 15000 }).catch(() => { });
+        await page.waitForNetworkIdle({ timeout: netConfig.renderTimeout() }).catch(() => { });
         const element = await page.$("#container");
         if (!element) throw new Error('未找到容器元素（模板可能未加载完成）');
         // 用 JPEG 编码：同一清晰度下体积远小于 PNG（卡片背景不透明，无需 alpha 通道）

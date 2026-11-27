@@ -1,5 +1,6 @@
 const qqOfficial = require('./qqOfficial');
 const crypto = require('crypto');
+const netConfig = require('./netConfig');
 
 /**
  * QQ 官方机器人：上传图片素材，换取可在 markdown 里引用的 qqbot-media:// 链接。
@@ -123,7 +124,7 @@ async function uploadImageForMarkdown(session, imageSegment) {
             content_type: contentType,
             md5,
             sha1,
-        }, { timeout: 15000 });
+        }, { timeout: netConfig.imageUploadTimeout() });
         const uploadId = prepared && prepared.upload_id;
         const presignedUrl = prepared && prepared.presigned_url;
         if (!uploadId || !presignedUrl) {
@@ -134,14 +135,14 @@ async function uploadImageForMarkdown(session, imageSegment) {
         // ---- 2. PUT 直传（Content-Type 必须与 prepare 声明一致，否则 COS 403）----
         await bot.http.put(presignedUrl, buffer, {
             headers: { 'Content-Type': contentType },
-            timeout: 30000,
+            timeout: netConfig.imageUploadTimeout(),
         });
 
         // ---- 3. complete ----
         const completed = await bot.http.post(`${base}/v2/media-images/complete`, {
             upload_id: uploadId,
             md5,
-        }, { timeout: 15000 });
+        }, { timeout: netConfig.imageUploadTimeout() });
         if (completed && completed.url) {
             debug(`上传成功: ${completed.url}`);
             return completed.url;

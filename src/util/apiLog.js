@@ -1,6 +1,8 @@
 // API 请求日志工具：为各 API 模块提供统一的调试/错误日志
 // debug 日志（请求地址、耗时）仅在插件开启调试模式时输出；
 // 请求失败日志始终输出，便于排查接口异常
+const netConfig = require('./netConfig')
+
 let logger = null
 let debugMode = false
 let retryCount = 2
@@ -45,7 +47,9 @@ module.exports = {
     init(ctx, enabled, retries) {
         logger = ctx.logger
         debugMode = !!enabled
-        retryCount = retries != null ? Math.max(0, retries) : 2
+        // 重试次数优先取 netConfig（它已按 apiRetryCount 初始化），其次用传入值
+        const fromNet = netConfig.retryCount()
+        retryCount = retries != null ? Math.max(0, retries) : fromNet
     },
     /**
      * 记录调试日志（仅调试模式开启时输出）
@@ -80,7 +84,7 @@ module.exports = {
         for (let attempt = 1; attempt <= maxAttempts; attempt++) {
             const start = Date.now()
             try {
-                const result = await http.get(url)
+                const result = await http.get(url, { timeout: netConfig.apiTimeout() })
                 if (debugMode && logger) {
                     logger.info(`[TMP-BOT API] [${tag}] 响应成功, 耗时: ${Date.now() - start}ms${attempt > 1 ? ` (第${attempt}次尝试)` : ''}`)
                 }
@@ -101,7 +105,9 @@ module.exports = {
                     }
                 }
                 if (!isLast) {
-                    await sleep(500 * attempt)
+                    // 重试间隔 = 基础间隔 × 第几次（可在配置 apiRetryDelay 调整）
+                    const base = netConfig.retryDelay()
+                    if (base > 0) await sleep(base * attempt)
                 }
             }
         }

@@ -18,6 +18,7 @@ const evmOpenApi = require('../api/evmOpenApi')
 const guildBind = require('../database/guildBind')
 const qqOfficial = require('../util/qqOfficial')
 const tmpIdPicker = require('../util/tmpIdPicker')
+const netConfig = require('../util/netConfig');
 
 // 足迹统计数据的开始收集日期（仅用于近一年足迹图片中的提示展示）
 const FOOTPRINT_DATA_START_DATE = '2026-08-19'
@@ -260,12 +261,12 @@ module.exports = async (ctx, session, serverType, tmpId, date) => {
   try {
     page = await ctx.puppeteer.page()
     await page.setViewport({ width: 1000, height: 1000, deviceScaleFactor: 2 })
-    await page.goto(`file:///${resolve(__dirname, '../resource/footprint.html')}`, { waitUntil: 'domcontentloaded', timeout: 20000 })
+    await page.goto(`file:///${resolve(__dirname, '../resource/footprint.html')}`, { waitUntil: 'domcontentloaded', timeout: netConfig.renderTimeout() })
     // 从服务器实时拉取瓦片参数（TileMapInfo.json），避免每次更新地图都要改代码
     await tileMapInfo.attachTo(ctx, data, TILE_URLS);
     await page.evaluate(`init(${JSON.stringify(data)})`)
     await common.sleep(100)
-    await page.waitForNetworkIdle({ timeout: 15000 }).catch(() => { })
+    await page.waitForNetworkIdle({ timeout: netConfig.renderTimeout() }).catch(() => { })
     const element = await page.$("#container");
         if (!element) throw new Error('未找到容器元素（模板可能未加载完成）');
     return (
