@@ -254,7 +254,21 @@ exports.Config = koishi_1.Schema.intersect([
                 .role('link')
                 .description("Koishi 对外公网地址（如 https://bot.example.com 或 https://bot.example.com:5140）。填写后图片会存为本地文件并以公网 URL 发送，不受 QQ 官方 100 张图片限制，且手机端可正常显示；留空则使用 QQ 官方素材上传")
                 .default('')
-        }).description("QQ 官方机器人配置")
+        }).description("QQ 官方机器人配置"),
+        batchQuery: koishi_1.Schema.object({
+            maxPick: koishi_1.Schema.number()
+                .min(1).max(20).step(1)
+                .description("单次批量查询最多查几个绑定（「查询 all」和多选序号的上限）。图片模式下每个绑定各出一张图，过大会导致消息很长")
+                .default(5),
+            textConcurrency: koishi_1.Schema.number()
+                .min(1).max(10).step(1)
+                .description("批量查询（如「查询 all」）的文本模式并发数：同时查询几个绑定。数值越大越快，但会给上游 API 更大压力")
+                .default(3),
+            imageConcurrency: koishi_1.Schema.number()
+                .min(1).max(10).step(1)
+                .description("批量查询的图片模式并发数：每次查询都要开一个 puppeteer 页面渲染。内存充足可调高（如 3-5），否则建议 1-2")
+                .default(2)
+        }).description("批量查询并发配置")
     }).description("通用与适配器配置")
 ]);
 

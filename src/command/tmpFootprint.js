@@ -2,7 +2,8 @@ const { segment } = require('koishi')
 const dayjs = require('dayjs')
 const { resolve } = require('path')
 const common = require('../util/common')
-const imageSizeUtil = require('../util/imageSize');
+const imageSizeUtil = require('../util/imageSize')
+const concurrency = require('../util/concurrency');
 const tileMapInfo = require('../util/tileMapInfo');
 
 // 各地图的瓦片 URL（插件据此推导 TileMapInfo.json 并实时计算坐标参数）
@@ -121,11 +122,11 @@ module.exports = async (ctx, session, serverType, tmpId, date) => {
       return // 已列出序号等待用户回复
     }
     if (picked.length > 1) {
-      const results = []
-      for (const id of picked) {
-        const r = await module.exports(ctx, session, serverType, id, date)
-        if (r != null) results.push(r)
-      }
+      // 并发查询（上限 2：足迹图渲染开销大，不宜过高）
+      const results = await concurrency.queryMany(picked, (id) => module.exports(ctx, session, serverType, id, date), {
+        concurrency: concurrency.resolveConcurrency(cfg, 'image'),
+        onError: (e, id) => ctx.logger.warn(`[足迹] tmpId ${id} 失败: ${e.message}`),
+      })
       return results.length === 1 ? results[0] : results
     }
     tmpId = picked[0]

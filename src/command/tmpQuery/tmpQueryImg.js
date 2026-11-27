@@ -1,5 +1,6 @@
 const dayjs = require('dayjs');
 const qqOfficial = require('../../util/qqOfficial');
+const concurrency = require('../../util/concurrency');
 const dayjsRelativeTime = require('dayjs/plugin/relativeTime');
 const dayjsLocaleZhCn = require('dayjs/locale/zh-cn');
 const guildBind = require('../../database/guildBind');
@@ -99,11 +100,11 @@ module.exports = async (ctx, cfg, session, tmpId) => {
             return; // 已列出序号等待用户回复
         }
         if (picked.length > 1) {
-            const results = [];
-            for (const id of picked) {
-                const r = await module.exports(ctx, cfg, session, id);
-                if (r != null) results.push(r);
-            }
+            // 并发查询（图片模式上限 2：每次渲染都要开 puppeteer page，过高会占满内存）
+            const results = await concurrency.queryMany(picked, (id) => module.exports(ctx, cfg, session, id), {
+                concurrency: concurrency.resolveConcurrency(cfg, 'image'),
+                onError: (e, id) => ctx.logger.warn(`[查询图片] tmpId ${id} 渲染失败: ${e.message}`),
+            });
             return results.length === 1 ? results[0] : results;
         }
         tmpId = picked[0];
@@ -119,11 +120,11 @@ module.exports = async (ctx, cfg, session, tmpId) => {
             return; // 已列出序号等待用户回复
         }
         if (picked.length > 1) {
-            const results = [];
-            for (const id of picked) {
-                const r = await module.exports(ctx, cfg, session, id);
-                if (r != null) results.push(r);
-            }
+            // 并发查询（图片模式上限 2：每次渲染都要开 puppeteer page，过高会占满内存）
+            const results = await concurrency.queryMany(picked, (id) => module.exports(ctx, cfg, session, id), {
+                concurrency: concurrency.resolveConcurrency(cfg, 'image'),
+                onError: (e, id) => ctx.logger.warn(`[查询图片] tmpId ${id} 渲染失败: ${e.message}`),
+            });
             return results.length === 1 ? results[0] : results;
         }
         tmpId = picked[0];
@@ -135,11 +136,11 @@ module.exports = async (ctx, cfg, session, tmpId) => {
         if (ids.length === 0) {
             return `请输入正确的玩家编号`;
         }
-        const results = [];
-        for (const id of ids) {
-            const r = await module.exports(ctx, cfg, session, id);
-            if (r != null) results.push(r);
-        }
+        // 并发查询（图片模式上限 2：每次渲染都要开 puppeteer page，过高会占满内存）
+        const results = await concurrency.queryMany(ids, (id) => module.exports(ctx, cfg, session, id), {
+            concurrency: concurrency.resolveConcurrency(cfg, 'image'),
+            onError: (e, id) => ctx.logger.warn(`[查询图片] tmpId ${id} 渲染失败: ${e.message}`),
+        });
         if (hint) {
             await session.send(hint).catch(() => { });
         }

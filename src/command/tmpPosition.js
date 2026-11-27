@@ -11,6 +11,7 @@ const { AtsIds } = require('../util/constant')
 const common = require('../util/common')
 const tileMapInfo = require('../util/tileMapInfo')
 const imageSizeUtil = require('../util/imageSize')
+const concurrency = require('../util/concurrency')
 
 // 各地图的瓦片 URL（插件据此推导 TileMapInfo.json 并实时计算坐标参数）
 const TILE_URLS = {
@@ -50,11 +51,11 @@ module.exports = async (ctx, cfg, session, tmpId) => {
         return; // 已列出序号等待用户回复
       }
       if (picked.length > 1) {
-        const results = [];
-        for (const id of picked) {
-          const r = await module.exports(ctx, cfg, session, id);
-          if (r != null) results.push(r);
-        }
+        // 并发查询（上限 2：每张定位图都要开 puppeteer page）
+        const results = await concurrency.queryMany(picked, (id) => module.exports(ctx, cfg, session, id), {
+          concurrency: concurrency.resolveConcurrency(cfg, 'image'),
+          onError: (e, id) => ctx.logger.warn(`[定位] tmpId ${id} 失败: ${e.message}`),
+        });
         return results.length === 1 ? results[0] : results;
       }
       tmpId = picked[0];
@@ -70,11 +71,11 @@ module.exports = async (ctx, cfg, session, tmpId) => {
         return // 已列出序号等待用户回复
       }
       if (picked.length > 1) {
-        const results = []
-        for (const id of picked) {
-          const r = await module.exports(ctx, cfg, session, id)
-          if (r != null) results.push(r)
-        }
+        // 并发查询（上限 2：每张定位图都要开 puppeteer page）
+        const results = await concurrency.queryMany(picked, (id) => module.exports(ctx, cfg, session, id), {
+          concurrency: concurrency.resolveConcurrency(cfg, 'image'),
+          onError: (e, id) => ctx.logger.warn(`[定位] tmpId ${id} 失败: ${e.message}`),
+        })
         return results.length === 1 ? results[0] : results
       }
       tmpId = picked[0]
