@@ -456,7 +456,7 @@
 
     .map-section #map {
       width: 100%;
-      height: 180px;
+      height: 240px;
       border-radius: 0 0 var(--r-lg) var(--r-lg);
       background: #0b1223;
       position: relative;
@@ -1360,6 +1360,8 @@
     }
 
     function init(data) {
+      // 接收插件从服务器 TileMapInfo.json 实时计算并注入的参数
+      if (data && data.tileParams) tileParamsOverride = data.tileParams;
       // Header
       if (data.showAvatar) {
         document.querySelector('.avatar-wrapper').classList.add('show');
@@ -1566,7 +1568,7 @@
       L.circleMarker(map.unproject(mapConfig[mapType].calculateMapCoordinate(x, y), 8), {
         color: '#e2e8f0', weight: 2, fillColor: '#22c55e', fillOpacity: 1, radius: 5, zIndex: 1000
       }).addTo(map);
-      map.setView(map.unproject(mapConfig[mapType].calculateMapCoordinate(x, y), 8), 5);
+      map.setView(map.unproject(mapConfig[mapType].calculateMapCoordinate(x, y), 8), 7);
     }
   </script>
 </body>
